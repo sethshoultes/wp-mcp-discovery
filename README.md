@@ -116,8 +116,21 @@ add_action('wp_mcp_discovery_tool_invoked', function($tool_name, $args, $result)
 ## Compatibility
 
 - **SEO plugins** (Yoast, Rank Math, AIOSEO): orthogonal. This plugin does not modify `robots.txt`, sitemaps, or schema.org JSON-LD.
-- **Other MCP plugins** (e.g., MemberPress AI Foundation): mounts at its own namespace; both can run side-by-side.
+- **All in One SEO Pro v4.9.6.2+ specifically**: AIOSEO ships its own `llms.txt` generator, and its handler registers earlier than ours, so AIOSEO's `llms.txt` is what gets served when both plugins are active. There is no conflict — AIOSEO ships the index layer (a markdown crawl summary), this plugin ships the query layer (`.well-known/mcp.json` + the MCP endpoint). Both run cleanly side by side.
+- **Other MCP plugins** (e.g., MemberPress AI Foundation): mounts at its own REST namespace; both can run side-by-side.
 - **Caching plugins**: the discovery file and `llms.txt` are stable. 5-minute edge cache is recommended and the plugin emits `Cache-Control: public, max-age=300`.
+
+## Deployed in the wild
+
+[adventurebuildr.com](https://adventurebuildr.com) (2026-05-07) — twenty-eight tools auto-registered, including Posts, Pages, MemberPress courses/lessons, and eleven custom post types from the AdventureBuildr storytelling stack (`iasb_character`, `iasb_location`, `iasb_vehicle`, `iasb_weapon`, `iasb_lore`, `iasb_organization`, `iasb_technology`, etc.). Under five minutes from install to first successful `tools/call`. Verify the live discovery loop:
+
+```bash
+curl https://adventurebuildr.com/.well-known/mcp.json
+curl https://adventurebuildr.com/wp-json/wp-mcp-discovery/v1/mcp
+curl -X POST https://adventurebuildr.com/wp-json/wp-mcp-discovery/v1/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
 
 ## Roadmap
 
